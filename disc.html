@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>DISC Personality Questionnaire (English)</title>
+  <style>
+    :root { color-scheme: light dark; }
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; margin: 0; line-height: 1.5; }
+    header { padding: 28px 18px; border-bottom: 1px solid rgba(127,127,127,.25); }
+    main { max-width: 980px; margin: 0 auto; padding: 18px; }
+    h1 { margin: 0 0 6px; font-size: 1.6rem; }
+    .sub { margin: 0; opacity: .8; }
+    .card { border: 1px solid rgba(127,127,127,.25); border-radius: 14px; padding: 16px; margin: 14px 0; }
+    .q-title { font-weight: 700; margin: 0 0 10px; }
+    .opts { display: grid; gap: 8px; }
+    label { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid rgba(127,127,127,.25); border-radius: 12px; cursor: pointer; }
+    input[type="radio"] { margin-top: 2px; }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    button { border: 0; padding: 12px 14px; border-radius: 12px; cursor: pointer; font-weight: 700; }
+    button.primary { background: #0a7; color: #fff; }
+    button.ghost { background: transparent; border: 1px solid rgba(127,127,127,.35); }
+    .hint { opacity: .8; font-size: .95rem; }
+    .result { padding: 14px; border-radius: 14px; border: 1px solid rgba(127,127,127,.25); }
+    .badge { display: inline-block; padding: 3px 10px; border-radius: 999px; border: 1px solid rgba(127,127,127,.35); margin-right: 8px; }
+    .warn { color: #b00; font-weight: 650; }
+    footer { padding: 22px 18px; border-top: 1px solid rgba(127,127,127,.25); opacity: .85; }
+    @media (prefers-color-scheme: dark) { .warn { color: #ff6b6b; } }
+  </style>
+</head>
+<body>
+  <header>
+    <main>
+      <h1>DISC Personality Questionnaire (English)</h1>
+      <p class="sub">Pick <strong>one</strong> option per question. No right or wrong answers.</p>
+      <p class="hint">
+        Scoring reference: mostly <strong>A</strong> → <strong>D</strong> (Dominance), mostly <strong>D</strong> → <strong>I</strong> (Influence),
+        mostly <strong>B</strong> → <strong>S</strong> (Steadiness), mostly <strong>C</strong> → <strong>C</strong> (Conscientiousness).
+      </p>
+    </main>
+  </header>
+
+  <main>
+    <form id="discForm" class="card" autocomplete="off">
+      <div id="questions"></div>
+
+      <div class="row" style="margin-top:14px;">
+        <button type="submit" class="primary">Submit & View Result</button>
+        <button type="button" class="ghost" id="resetBtn">Reset</button>
+        <span class="hint" id="progress"></span>
+      </div>
+
+      <div id="msg" class="hint" style="margin-top:10px;"></div>
+    </form>
+
+    <div id="resultWrap" class="card" style="display:none;">
+      <h2 style="margin:0 0 10px;">Your Result</h2>
+      <div id="result" class="result"></div>
+    </div>
+  </main>
+
+  <footer>
+    <main>
+      <div>DISC is a widely used behavioral model. This questionnaire is a simplified, common-format version for general reference.</div>
+    </main>
+  </footer>
+
+<script>
+  const QUESTIONS = [
+    { t: "1. When working in a team, I usually:",
+      a: ["A","Take charge and make quick decisions"],
+      b: ["B","Encourage cooperation and harmony"],
+      c: ["C","Focus on accuracy and quality"],
+      d: ["D","Bring energy and enthusiasm"] },
+    { t: "2. When facing a challenge, I tend to:",
+      a: ["A","Act immediately and push forward"],
+      b: ["B","Seek support and consensus"],
+      c: ["C","Analyze the situation carefully"],
+      d: ["D","Stay optimistic and motivate others"] },
+    { t: "3. Others often describe me as:",
+      a: ["A","Confident and decisive"],
+      b: ["B","Patient and supportive"],
+      c: ["C","Careful and logical"],
+      d: ["D","Outgoing and persuasive"] },
+    { t: "4. My working style is closer to:",
+      a: ["A","Fast-paced and results-oriented"],
+      b: ["B","Stable and team-focused"],
+      c: ["C","Systematic and detail-oriented"],
+      d: ["D","Flexible and people-oriented"] },
+    { t: "5. In communication, I value:",
+      a: ["A","Directness and efficiency"],
+      b: ["B","Trust and understanding"],
+      c: ["C","Clear facts and logic"],
+      d: ["D","Expression and interaction"] },
+    { t: "6. Under pressure, I am more likely to:",
+      a: ["A","Push harder to reach the goal"],
+      b: ["B","Stay calm and keep things steady"],
+      c: ["C","Double-check details to avoid mistakes"],
+      d: ["D","Talk it through and keep morale up"] },
+    { t: "7. When making decisions, I usually:",
+      a: ["A","Decide quickly based on impact"],
+      b: ["B","Consider how it affects people"],
+      c: ["C","Compare options and verify data"],
+      d: ["D","Go with what feels engaging and positive"] },
+    { t: "8. I feel most satisfied when I:",
+      a: ["A","Win and achieve measurable results"],
+      b: ["B","Maintain good relationships"],
+      c: ["C","Produce high-quality work"],
+      d: ["D","Inspire others and create excitement"] },
+    { t: "9. In a new environment, I tend to:",
+      a: ["A","Take initiative and lead"],
+      b: ["B","Observe and adapt quietly"],
+      c: ["C","Learn the rules and structure first"],
+      d: ["D","Meet people and build connections"] },
+    { t: "10. My biggest strength is often:",
+      a: ["A","Driving progress and taking action"],
+      b: ["B","Being patient and supportive"],
+      c: ["C","Being precise and thoughtful"],
+      d: ["D","Being persuasive and enthusiastic"] }
+  ];
+
+  const MAP = { "A": "D", "B": "S", "C": "C", "D": "I" };
+
+  const TYPE_INFO = {
+    "D": { name: "Dominance (D)",
+      bullets: ["Direct, decisive, results-driven","Comfortable taking charge and overcoming obstacles","May prefer speed over consensus"],
+      tip: "Try balancing urgency with listening and collaboration." },
+    "I": { name: "Influence (I)",
+      bullets: ["Outgoing, optimistic, persuasive","Energized by people and social interaction","May overlook details when excited"],
+      tip: "Try pairing big ideas with follow-through and specifics." },
+    "S": { name: "Steadiness (S)",
+      bullets: ["Calm, patient, supportive, dependable","Values harmony, consistency, and teamwork","May avoid conflict or rapid change"],
+      tip: "Try expressing needs clearly and embracing change in small steps." },
+    "C": { name: "Conscientiousness (C)",
+      bullets: ["Careful, analytical, quality-focused","Prefers accuracy, logic, and clear standards","May overanalyze or be cautious with speed"],
+      tip: "Try setting decision deadlines and accepting “good enough” when appropriate." }
+  };
+
+  const $questions = document.getElementById("questions");
+  const $progress = document.getElementById("progress");
+  const $msg = document.getElementById("msg");
+  const $resultWrap = document.getElementById("resultWrap");
+  const $result = document.getElementById("result");
+  const $resetBtn = document.getElementById("resetBtn");
+  const $form = document.getElementById("discForm");
+
+  function renderQuestions() {
+    $questions.innerHTML = "";
+    QUESTIONS.forEach((q, idx) => {
+      const card = document.createElement("div");
+      card.className = "card";
+      card.style.margin = "0 0 14px";
+
+      const title = document.createElement("div");
+      title.className = "q-title";
+      title.textContent = q.t;
+
+      const opts = document.createElement("div");
+      opts.className = "opts";
+
+      ["a","b","c","d"].forEach((k) => {
+        const letter = q[k][0];
+        const text = q[k][1];
+        const id = `q${idx}_${letter}`;
+
+        const label = document.createElement("label");
+        label.setAttribute("for", id);
+
+        const input = document.createElement("input");
+        input.type = "radio";
+        input.name = `q${idx}`;
+        input.id = id;
+        input.value = letter;
+        input.addEventListener("change", updateProgress);
+
+        const span = document.createElement("div");
+        span.innerHTML = `<strong>${letter}.</strong> ${text}`;
+
+        label.appendChild(input);
+        label.appendChild(span);
+        opts.appendChild(label);
+      });
+
+      card.appendChild(title);
+      card.appendChild(opts);
+      $questions.appendChild(card);
+    });
+
+    updateProgress();
+  }
+
+  function updateProgress() {
+    const answered = QUESTIONS.reduce((acc, _, idx) => {
+      const picked = document.querySelector(`input[name="q${idx}"]:checked`);
+      return acc + (picked ? 1 : 0);
+    }, 0);
+    $progress.textContent = `Answered: ${answered}/${QUESTIONS.length}`;
+    $msg.textContent = "";
+  }
+
+  function computeResult() {
+    const counts = { D: 0, I: 0, S: 0, C: 0 };
+    for (let i = 0; i < QUESTIONS.length; i++) {
+      const picked = document.querySelector(`input[name="q${i}"]:checked`);
+      if (!picked) return { ok: false, missing: i + 1 };
+      counts[MAP[picked.value]] += 1;
+    }
+    const sorted = Object.entries(counts).sort((a,b) => b[1] - a[1]);
+    return { ok: true, counts, top: sorted[0], second: sorted[1] };
+  }
+
+  function renderResult(res) {
+    const [topKey, topScore] = res.top;
+    const [secKey, secScore] = res.second;
+    const topInfo = TYPE_INFO[topKey];
+    const secInfo = TYPE_INFO[secKey];
+    const percent = (n) => Math.round((n / QUESTIONS.length) * 100);
+
+    $result.innerHTML = `
+      <div class="row" style="margin-bottom:10px;">
+        <span class="badge"><strong>Primary:</strong> ${topInfo.name} (${topScore}/${QUESTIONS.length}, ${percent(topScore)}%)</span>
+        <span class="badge"><strong>Secondary:</strong> ${secInfo.name} (${secScore}/${QUESTIONS.length}, ${percent(secScore)}%)</span>
+      </div>
+
+      <div style="margin:10px 0;">
+        <div><strong>${topInfo.name}</strong></div>
+        <ul style="margin:8px 0 0; padding-left:18px;">
+          ${topInfo.bullets.map(b => `<li>${b}</li>`).join("")}
+        </ul>
+        <div class="hint" style="margin-top:6px;"><strong>Tip:</strong> ${topInfo.tip}</div>
+      </div>
+
+      <hr style="border:0; border-top:1px solid rgba(127,127,127,.25); margin:14px 0;">
+
+      <div class="hint">
+        <div><strong>Score breakdown</strong></div>
+        <div style="margin-top:6px;">
+          D: ${res.counts.D} &nbsp; | &nbsp; I: ${res.counts.I} &nbsp; | &nbsp; S: ${res.counts.S} &nbsp; | &nbsp; C: ${res.counts.C}
+        </div>
+      </div>
+    `;
+    $resultWrap.style.display = "block";
+    $resultWrap.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  $form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const res = computeResult();
+    if (!res.ok) {
+      $msg.innerHTML = `<span class="warn">Please answer Question ${res.missing}.</span>`;
+      return;
+    }
+    renderResult(res);
+  });
+
+  $resetBtn.addEventListener("click", () => {
+    $form.reset();
+    $resultWrap.style.display = "none";
+    $result.innerHTML = "";
+    updateProgress();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+
+  renderQuestions();
+</script>
+</body>
+</html>
